@@ -218,6 +218,7 @@ assets/                   carregado automaticamente pelo Dash, em ordem alfabét
   00-chart.umd.js         Chart.js 4.4.1
   50-charts.js            desenha os gráficos a partir do atributo data-chart
   60-theme-sync.js        leva o tema do #app-root para o <html> (fundo, rolagem)
+  70-tv-watchdog.js       TV: recarga de hora em hora e recuperação se a tela ficar sem dados
 
 core/
   auth.py                 sessão, usuário atual e autorização
@@ -287,7 +288,8 @@ A TV usa o cliente **do endereço**, não o da sessão: várias TVs com o mesmo
 login mostram cada uma a sua tela, e atualizar a página volta para ela. A tela
 ocupa a TV inteira sem rolagem, divide o espaço entre os blocos escolhidos e
 aumenta letra e gráficos conforme a largura (HD a 4K). Atualiza sozinha a cada
-5 minutos.
+1 hora (`TV_REFRESH_MINUTES`), com recarga completa da página; se a tela
+ficar sem os dados por mais de um minuto, ela se recarrega sozinha.
 
 ## Verificação em duas etapas (MFA)
 

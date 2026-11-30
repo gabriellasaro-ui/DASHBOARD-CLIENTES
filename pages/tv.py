@@ -22,8 +22,7 @@ import os
 from datetime import datetime
 
 import dash
-from dash import Input, Output, State, callback, dcc, html
-from dash.exceptions import PreventUpdate
+from dash import html
 
 from core import fmt, layouts
 from core.auth import current_user, is_superadmin
@@ -118,39 +117,13 @@ def _body(screen_id: str | None):
 
 
 def layout(screen_id: str | None = None, **_query):
+    # A atualização da TV é uma RECARGA completa da página, feita pelo
+    # assets/70-tv-watchdog.js no intervalo abaixo (ele também recarrega se a
+    # tela ficar sem dados). Recarregar inteiro, e não só trocar os números,
+    # zera a memória do navegador da TV — o ponto fraco desses aparelhos, que
+    # depois de horas com a página aberta paravam de desenhar.
     return html.Div(
-        [
-            dcc.Store(id="tv-screen-id", data=screen_id),
-            dcc.Interval(id="tv-tick", interval=REFRESH_MS, n_intervals=0),
-            html.Div(_body(screen_id), id="tv-body", className="tv"),
-        ],
+        html.Div(_body(screen_id), id="tv-body", className="tv"),
         className="tv-page",
+        **{"data-refresh-ms": str(REFRESH_MS)},
     )
-
-
-@callback(
-    Output("tv-body", "children"),
-    Input("tv-tick", "n_intervals"),
-    State("tv-screen-id", "data"),
-    prevent_initial_call=True,
-)
-def _refresh(_tick, screen_id):
-    """
-    Troca os números sem nunca deixar a TV vazia.
-
-    Se a atualização falhar — sessão expirada depois de um reinício do
-    servidor, banco fora do ar por um instante, tela sem acesso — a TV MANTÉM
-    o que já mostrava, em vez de trocar os números por uma mensagem de erro
-    que ninguém está ali para ler. O "Atualizado às" do topo fica parado, e é
-    o sinal de que algo precisa de atenção. Fora dos alvos da tela de
-    carregamento (app.py): nada pisca por cima.
-    """
-    try:
-        found, problem = _screen_for(screen_id)
-        if problem:
-            raise PreventUpdate
-        return _body(screen_id)
-    except PreventUpdate:
-        raise
-    except Exception:
-        raise PreventUpdate
