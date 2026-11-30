@@ -51,6 +51,9 @@
       // Fator de tamanho: 1 no painel; maior na TV (ver .tv no CSS), para
       // letra e traço acompanharem uma tela vista de longe.
       scale: parseFloat(token(element, "--chart-scale", "1")) || 1,
+      // Na TV o gráfico aparece já pronto: a animação "crescendo do zero" a
+      // cada atualização fazia a tela parecer que sumia e voltava.
+      animate: !element.closest(".tv"),
     };
   }
 
@@ -126,7 +129,7 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: { duration: 380 },
+        animation: colors.animate ? { duration: 380 } : false,
         interaction: { mode: "index", intersect: false },
         layout: { padding: { top: 6, right: 6 } },
         plugins: {
@@ -195,7 +198,7 @@
         responsive: true,
         maintainAspectRatio: false,
         cutout: "68%",
-        animation: { duration: 380 },
+        animation: colors.animate ? { duration: 380 } : false,
         layout: { padding: 6 },
         plugins: {
           legend: { display: false },

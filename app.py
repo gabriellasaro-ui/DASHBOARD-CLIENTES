@@ -487,6 +487,9 @@ app.layout = _serve_layout
     Output("brand-logo", "children"),
     Output("topbar-client", "children"),
     Output("brand-font", "href"),
+    # O relógio de recarga do painel (2 min) não serve à TV, que tem o dela
+    # (de hora em hora): desligado lá, não há requisição nem redesenho à toa.
+    Output("auto-refresh", "disabled"),
     Input("url", "pathname"),
     State({"type": "nav-link", "href": ALL}, "id"),
 )
@@ -513,6 +516,7 @@ def _sync_navigation(pathname, nav_ids):
         shell.brand_logo(brand),
         brand["name"],
         _font_link(brand),
+        is_tv,
     )
 
 

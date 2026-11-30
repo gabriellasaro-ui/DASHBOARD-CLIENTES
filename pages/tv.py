@@ -18,10 +18,12 @@ Exige login com acesso ao cliente da tela (ou o master).
 
 from __future__ import annotations
 
+import os
 from datetime import datetime
 
 import dash
 from dash import Input, Output, State, callback, dcc, html
+from dash.exceptions import PreventUpdate
 
 from core import fmt, layouts
 from core.auth import current_user, is_superadmin
@@ -34,7 +36,10 @@ from ui.icons import icon
 
 dash.register_page(__name__, path_template="/tv/<screen_id>", name="TV", title="TV")
 
-REFRESH_MS = 5 * 60 * 1000
+# De hora em hora (ajustável por TV_REFRESH_MINUTES). Os números chegam do
+# sync a cada 10 min, mas uma TV não precisa redesenhar com essa frequência —
+# e cada redesenho era um instante com a tela "piscando".
+REFRESH_MS = max(1, int(os.getenv("TV_REFRESH_MINUTES", "60"))) * 60 * 1000
 
 # Quantas colunas x linhas para N gráficos: o mais perto de "quadrado" que
 # ainda deixa cada gráfico largo o bastante para ler de longe.
@@ -130,6 +135,22 @@ def layout(screen_id: str | None = None, **_query):
     prevent_initial_call=True,
 )
 def _refresh(_tick, screen_id):
-    # Fora dos alvos da tela de carregamento (app.py): a TV troca os números
-    # sem piscar nada por cima.
-    return _body(screen_id)
+    """
+    Troca os números sem nunca deixar a TV vazia.
+
+    Se a atualização falhar — sessão expirada depois de um reinício do
+    servidor, banco fora do ar por um instante, tela sem acesso — a TV MANTÉM
+    o que já mostrava, em vez de trocar os números por uma mensagem de erro
+    que ninguém está ali para ler. O "Atualizado às" do topo fica parado, e é
+    o sinal de que algo precisa de atenção. Fora dos alvos da tela de
+    carregamento (app.py): nada pisca por cima.
+    """
+    try:
+        found, problem = _screen_for(screen_id)
+        if problem:
+            raise PreventUpdate
+        return _body(screen_id)
+    except PreventUpdate:
+        raise
+    except Exception:
+        raise PreventUpdate
